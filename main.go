@@ -9,7 +9,7 @@ import (
 
 	"github.com/beego/beego/v2/client/orm"
 	beego "github.com/beego/beego/v2/server/web"
-	_ "github.com/go-sql-driver/mysql"
+	_ "github.com/lib/pq"
 
 	"github.com/beego/beego/v2/server/web/filter/cors"
 )
@@ -27,13 +27,22 @@ func main() {
 		os.Exit(1)
 	}
 	observability.Install()
-	sqlConn, err := beego.AppConfig.String("sqlconn")
-	if err != nil {
-		trace.Logger(context.Background()).Error("database configuration unavailable")
-		os.Exit(1)
+	sqlConn := os.Getenv("DATABASE_URL")
+	if sqlConn == "" {
+		var err error
+		sqlConn, err = beego.AppConfig.String("sqlconn")
+		if err != nil || sqlConn == "" {
+			trace.Logger(context.Background()).Error("database configuration unavailable", "key", "sqlconn/DATABASE_URL")
+			os.Exit(1)
+		}
 	}
 	orm.Debug = false
-	if err := orm.RegisterDataBase("default", "mysql", sqlConn); err != nil {
+	dbDriver, err := beego.AppConfig.String("dbdriver")
+	if err != nil || dbDriver == "" {
+		trace.Logger(context.Background()).Error("database driver configuration unavailable", "key", "dbdriver")
+		os.Exit(1)
+	}
+	if err := orm.RegisterDataBase("default", dbDriver, sqlConn); err != nil {
 		trace.Logger(context.Background()).Error("database registration failed")
 		os.Exit(1)
 	}

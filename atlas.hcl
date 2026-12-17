@@ -9,9 +9,9 @@ data "external_schema" "beego" {
 
 env "beego" {
   src = data.external_schema.beego.url
-  dev = "docker://mysql/8/dev"
+  dev = "docker://postgres/18/dev"
   migration {
-    dir = "file://migrations"
+    dir = "file://migrations_postgres"
   }
   format {
     migrate {
